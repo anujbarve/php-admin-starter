@@ -1,0 +1,57 @@
+services:
+  # PHP-Apache Service
+  web:
+    build: . # Tells Docker to build an image from the Dockerfile in this directory
+    container_name: digital-card-web-container
+    depends_on:
+      - db
+    volumes:
+      - ./:/var/www/html/ # Mounts your project directory into the container
+      - ./php.ini:/usr/local/etc/php/conf.d/custom.ini
+    ports:
+      - 8000:80 # Maps port 8000 on your machine to port 80 in the container
+    networks:
+      - app-network
+
+  # MySQL Database Service
+  db:
+    image: mysql:8.0
+    container_name: digital-card-db-container
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password_changeme # Change this for production
+      MYSQL_DATABASE: digital_card_db
+      MYSQL_USER: dvc_user
+      MYSQL_PASSWORD: user_password_changeme # Change this for production
+    volumes:
+      - db_data:/var/lib/mysql # Persists database data
+    # ports:
+    #   # Optional: Uncomment to connect with a local SQL client like DBeaver
+    #   # - "3306:3306"
+    networks:
+      - app-network
+
+  # phpMyAdmin Service
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: digital-card-pma-container
+    depends_on:
+      - db
+    restart: unless-stopped
+    ports:
+      - 8081:80 # Maps port 8081 on your machine to port 80 in the container
+    environment:
+      PMA_HOST: db # Tells phpMyAdmin to connect to the 'db' service
+      PMA_PORT: 3306
+    networks:
+      - app-network
+
+# Docker Networks
+networks:
+  app-network:
+    driver: bridge
+
+# Docker Volumes
+volumes:
+  db_data:
+    driver: local
